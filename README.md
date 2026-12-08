@@ -4,23 +4,10 @@ Azure Functions API (Python v2) that searches and reads the Sujeeth Foundation G
 
 It works independently of the Azure AI Search index, so wiki answers stay available when website search is unavailable.
 
-## Platform architecture
+## Documentation
 
-The Sujeeth Foundation helps college students network into their first job through Career Circles, a six-week mentorship program. Students, mentors and partners use two front ends, the static site at sujeeth.org and a Power Pages portal, both on one Dataverse environment. Azure Function apps add chat, knowledge search, payments, short links and texting. The Dataverse side (Base Camp, circles, book requests, surveys, credentials, the Career Ascent course) ships as Dataverse solutions and has no repo.
-
-| Repo (README) | Role |
-|---|---|
-| [`sujeethfoundation.github.io`](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/README.md) | Website at sujeeth.org, wiki, Discussions, course player and Power Pages CSS |
-| [`chat`](https://github.com/SujeethFoundation/chat/blob/main/README.md) | Chat API behind the site's assistant widget |
-| [`mcp`](https://github.com/SujeethFoundation/mcp/blob/main/README.md) | MCP server (Career Compass) that AI assistants use to search Foundation knowledge |
-| [`ontology`](https://github.com/SujeethFoundation/ontology/blob/main/README.md) | Concept graph and governance: concepts, approved domains, Feelings API |
-| [`websearch`](https://github.com/SujeethFoundation/websearch/blob/main/README.md) | Crawler and hybrid search over ontology-approved websites |
-| [`wikisearch`](https://github.com/SujeethFoundation/wikisearch/blob/main/README.md) | Keyword search over the GitHub wiki |
-| [`payments`](https://github.com/SujeethFoundation/payments/blob/main/README.md) | PayPal checkout and webhook for online courses |
-| [`shortener`](https://github.com/SujeethFoundation/shortener/blob/main/README.md) | Link shortener for go.sujeeth.org |
-| [`acs-sms-bot`](https://github.com/SujeethFoundation/acs-sms-bot/blob/main/readme.md) | Texting through Azure Communication Services |
-
-Architecture docs, in the website repo's `architecture/` folder: [platform architecture](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/architecture/platform-architecture.md) (repos, Azure apps, how they connect), [data model and portal](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/architecture/platform-data-model-and-portal.md) (Dataverse tables, solutions, Power Pages) and [business architecture](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/architecture/business-architecture.md) (vision, assumptions, tests). This block is the same in every repo's README; the canonical copy is in the platform architecture doc.
+This repo follows the [Sujeeth Foundation documentation standard](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/docs/github.md).
+The platform map is in the [platform architecture doc](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/docs/platform-architecture.md).
 
 **This repo:** called by the `mcp` server. It reads the Foundation's GitHub wiki and rebuilds when the wiki changes.
 
@@ -146,3 +133,27 @@ Seven questions improved and two got worse. "Where are the weekly materials?" fe
 - Keyword matching only. A query that shares no words with a page will not find it.
 - Each instance keeps its own copy of the wiki. A wiki edit can take up to `CACHE_SECONDS` to appear unless you call `POST /refresh`.
 - Only pages in the wiki repository are covered. The website is searched by the websearch app.
+
+## Tests
+
+```powershell
+python -m pip install -r requirements.txt pytest
+python -m pytest -q
+```
+
+The tests run the search against a fixed set of pages and need no network. `tests/relevance_eval.py` is separate: see Measuring relevance.
+
+## Deploy
+
+Pushing to `main` runs `.github/workflows/main_wikisearch.yml`, which builds with Python 3.12 and deploys to the Function App. Set the settings above in the Function App first. After a deploy, run a search and check that the result comes from the current wiki.
+
+## Seams
+
+Every connection this repo has with another part of the platform. The standard keeps the cross-repo table.
+
+| Direction | Other side | How | Contract lives in |
+|---|---|---|---|
+| Called by | `mcp` | Search endpoint, function key | Endpoints |
+| Listens to | GitHub `gollum` webhook on the wiki | Rebuilds the index on every wiki edit; `WIKI_WEBHOOK_SECRET` | Refresh on every edit |
+| Reads | The Foundation GitHub wiki | Clones it with Dulwich; `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_TOKEN` | Settings |
+| Writes | Snapshot blob (`WIKI_SNAPSHOT_*`) | Speeds up the next start | Settings |

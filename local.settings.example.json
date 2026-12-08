@@ -1,0 +1,14 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "GITHUB_OWNER": "SujeethFoundation",
+    "GITHUB_REPO": "sujeethfoundation.github.io",
+    "GITHUB_TOKEN": "",
+    "WIKI_WEBHOOK_SECRET": "",
+    "WIKI_SNAPSHOT_CONNECTION_STRING": "",
+    "WIKI_SNAPSHOT_CONTAINER": "wiki-cache",
+    "WIKI_SNAPSHOT_BLOB": "wiki-snapshot.json"
+  }
+}

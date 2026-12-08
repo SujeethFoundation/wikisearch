@@ -453,7 +453,7 @@ def test_the_deploy_workflow_ships_the_synonym_file():
     """function_app.py reads synonyms.json at start-up and searches without synonyms when it is missing, so a package without it
     deploys fine and ranks worse (the syllabus overview was not found as an agenda page in production for that reason)."""
     from pathlib import Path
-    workflows = list((Path(fa.__file__).parent / ".github" / "workflows").glob("*.y*ml"))
+    workflows = list((Path(fa.__file__).parent / ".github" / "workflows").glob("main_*.y*ml"))  # the deploy workflows; docs.yml and tests.yml ship nothing
     assert workflows and all("synonyms.json" in w.read_text(encoding="utf-8") for w in workflows)
     assert fa.SYNONYM_GROUPS, "synonyms.json did not load"
 
